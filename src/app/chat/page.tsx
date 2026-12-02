@@ -1,0 +1,179 @@
+"use client";
+
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+
+type Person = { id: string; name: string; avatarUrl: string | null; bio?: string | null };
+type Message = { id: string; content: string; createdAt: string; sender: Person };
+type Conversation = { id: string; title: string | null; isGroup: boolean; members: Person[]; lastMessage: Message | null };
+
+export default function ChatPage() {
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [active, setActive] = useState("");
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<Person[]>([]);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [groupTitle, setGroupTitle] = useState("");
+  const [content, setContent] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [currentUserId, setCurrentUserId] = useState("");
+  const activeConversation = conversations.find((conversation) => conversation.id === active);
+
+  const loadConversations = useCallback(async () => {
+    const response = await fetch("/api/conversations");
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Chats load nahi hue");
+    setConversations(data.conversations);
+  }, []);
+
+  const loadMessages = useCallback(async (conversationId: string) => {
+    const response = await fetch("/api/conversations/" + conversationId + "/messages");
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Messages load nahi hue");
+    setMessages(data.messages);
+  }, []);
+
+  useEffect(() => {
+    void fetch("/api/auth/me").then((response) => response.json()).then((data) => setCurrentUserId(data.user?.id || ""));
+    loadConversations().catch((cause) => setError(cause instanceof Error ? cause.message : "Chats load nahi hue"));
+  }, [loadConversations]);
+
+  useEffect(() => {
+    if (!active) { setMessages([]); return; }
+    loadMessages(active).catch((cause) => setError(cause instanceof Error ? cause.message : "Messages load nahi hue"));
+    const timer = window.setInterval(() => loadMessages(active).catch(() => undefined), 5000);
+    return () => window.clearInterval(timer);
+  }, [active, loadMessages]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(async () => {
+      if (query.trim().length < 2) { setResults([]); return; }
+      try {
+        const response = await fetch("/api/users?q=" + encodeURIComponent(query.trim()));
+        const data = await response.json();
+        setResults(data.users || []);
+      } catch { setResults([]); }
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+
+  async function startChat(person: Person) {
+    setError("");
+    const response = await fetch("/api/conversations", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ recipientId: person.id })
+    });
+    const data = await response.json();
+    if (!response.ok) { setError(data.error || "Chat start nahi hua"); return; }
+    await loadConversations();
+    setActive(data.conversationId);
+    setQuery(""); setResults([]); setSelectedIds([]);
+  }
+
+  async function createGroupChat() {
+    setError("");
+    const response = await fetch("/api/conversations", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ recipientIds: selectedIds, title: groupTitle })
+    });
+    const data = await response.json();
+    if (!response.ok) { setError(data.error || "Group chat create nahi hua"); return; }
+    await loadConversations();
+    setActive(data.conversationId);
+    setSelectedIds([]); setGroupTitle(""); setQuery(""); setResults([]);
+  }
+
+  async function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!content.trim() || !active) return;
+    setBusy(true); setError("");
+    try {
+      const response = await fetch("/api/conversations/" + active + "/messages", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Message send nahi hua");
+      setMessages((current) => [...current, data.message]);
+      setContent("");
+      await loadConversations();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Message send nahi hua");
+    } finally { setBusy(false); }
+  }
+
+  const conversationName = (conversation: Conversation) => conversation.isGroup
+    ? (conversation.title || "Group chat")
+    : (conversation.members.find((member) => member.id !== currentUserId)?.name || "Conversation");
+
+  return (
+    <main className="chat-shell">
+      <header className="chat-header">
+        <Link href="/dashboard" className="chat-brand">Janta<span>Net</span></Link>
+        <nav><Link href="/feed">Feed</Link><Link href="/community">Groups</Link><Link href="/profile">Profile</Link></nav>
+      </header>
+      <section className="chat-layout">
+        <aside className="chat-sidebar">
+          <div className="chat-side-title"><div><small>YOUR CONNECTIONS</small><h1>Messages</h1></div><span className="chat-online-dot" /></div>
+          <input className="chat-search" placeholder="Find people to chat..." value={query} onChange={(event) => setQuery(event.target.value)} />
+          {results.length > 0 && (
+            <>
+              <div className="chat-search-results">
+                {results.map((person) => (
+                  <div className="chat-search-person" key={person.id}>
+                    <span className="chat-avatar">{person.name.slice(0, 1).toUpperCase()}</span>
+                    <span><strong>{person.name}</strong><small>JantaNet member</small></span>
+                    <button onClick={() => void startChat(person)}>Chat</button>
+                    <button className={selectedIds.includes(person.id) ? "picked" : ""} onClick={() => setSelectedIds((ids) => ids.includes(person.id) ? ids.filter((id) => id !== person.id) : [...ids, person.id])}>{selectedIds.includes(person.id) ? "Added" : "Add"}</button>
+                  </div>
+                ))}
+              </div>
+              <div className="chat-group-create">
+                <input placeholder="Group name" value={groupTitle} onChange={(event) => setGroupTitle(event.target.value)} />
+                <button disabled={selectedIds.length < 2 || groupTitle.trim().length < 2} onClick={() => void createGroupChat()}>Create group chat ({selectedIds.length})</button>
+              </div>
+            </>
+          )}
+          <div className="chat-list">
+            {conversations.map((conversation) => (
+              <button key={conversation.id} className={"chat-list-item " + (active === conversation.id ? "selected" : "")} onClick={() => setActive(conversation.id)}>
+                <span className="chat-avatar">{conversationName(conversation).slice(0, 1).toUpperCase()}</span>
+                <span className="chat-list-copy"><strong>{conversationName(conversation)}</strong><small>{conversation.lastMessage?.content || "Start a conversation"}</small></span>
+              </button>
+            ))}
+            {!conversations.length && <p className="chat-empty-small">Search for a JantaNet member above to start your first chat.</p>}
+          </div>
+        </aside>
+        <section className="chat-main">
+          {activeConversation ? (
+            <>
+              <div className="chat-conversation-head">
+                <span className="chat-avatar">{conversationName(activeConversation).slice(0, 1).toUpperCase()}</span>
+                <div><strong>{conversationName(activeConversation)}</strong><small>{activeConversation.members.length} member{activeConversation.members.length === 1 ? "" : "s"}</small></div>
+              </div>
+              <div className="chat-messages">
+                {messages.map((message) => (
+                  <div key={message.id} className={"chat-message " + (message.sender.id === currentUserId ? "mine" : "")}>
+                    <small>{message.sender.id === currentUserId ? "You" : message.sender.name}</small>
+                    <p>{message.content}</p>
+                    <time>{new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
+                  </div>
+                ))}
+              </div>
+              <form className="chat-compose" onSubmit={send}>
+                <input value={content} onChange={(event) => setContent(event.target.value)} placeholder="Write a message..." maxLength={4000} />
+                <button disabled={busy || !content.trim()}>{busy ? "Sending..." : "Send"}</button>
+              </form>
+            </>
+          ) : (
+            <div className="chat-welcome"><div className="chat-welcome-icon">✦</div><h2>Your conversations, together.</h2><p>Search for someone on JantaNet and start a private or group conversation.</p></div>
+          )}
+        </section>
+      </section>
+      {error && <p className="chat-error" role="alert">{error}</p>}
+      <p className="chat-note">Messages refresh automatically every few seconds. Live push delivery is planned for a later upgrade.</p>
+    </main>
+  );
+}
