@@ -49,6 +49,7 @@ export default function ChatPage() {
   }, [loadConversations]);
 
   useEffect(() => {
+    setTypingName("");
     if (!active) { setMessages([]); return; }
     loadMessages(active).catch((cause) => setError(cause instanceof Error ? cause.message : "Messages load nahi hue"));
     const stream = new EventSource("/api/conversations/" + active + "/stream");
@@ -75,7 +76,7 @@ export default function ChatPage() {
       // EventSource automatically reconnects when the connection is interrupted.
     };
     return () => stream.close();
-  }, [active, loadMessages, loadConversations]);
+  }, [active, currentUserId, loadMessages, loadConversations]);
 
   useEffect(() => {
     const timer = window.setTimeout(async () => {
