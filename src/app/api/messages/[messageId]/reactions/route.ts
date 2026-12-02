@@ -6,7 +6,7 @@ import { publishMessage } from "@/lib/realtime";
 import { areFriends } from "@/lib/friendship";
 
 export const runtime = "nodejs";
-const objectId = /^[a-f\\d]{24}$/i;
+const objectId = /^[a-f\d]{24}$/i;
 const schema = z.object({ emoji: z.enum(["👍", "❤️", "😂", "😮", "😢", "🔥"]) });
 
 export async function POST(request: Request, context: { params: Promise<{ messageId: string }> }) {
