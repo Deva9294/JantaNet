@@ -24,7 +24,7 @@ export async function GET() {
   }));
   const conversations = memberships.filter((_, index) => visible[index]).map(({ conversation }) => ({
     id: conversation.id, title: conversation.title, isGroup: conversation.isGroup,
-    updatedAt: conversation.updatedAt, members: conversation.members.map(m => m.user),
+    updatedAt: conversation.updatedAt, members: conversation.members.map(m => ({ ...m.user, lastReadAt: m.lastReadAt, lastDeliveredAt: m.lastDeliveredAt })),
     lastMessage: conversation.messages[0] || null
   }));
   return NextResponse.json({ conversations });
