@@ -30,6 +30,15 @@ The database path `/jantanet` is required. A URI ending in `.mongodb.net/?retryW
 
 The start command validates the MongoDB URL without printing credentials, then runs Prisma `db push` before starting Next.js. The repository currently has no npm lockfile, so the blueprint uses `npm install --include=dev` rather than `npm ci`. Add and commit a lockfile before adopting immutable/reproducible installs.
 
+## Password recovery email
+
+Configure these private Render environment variables before enabling password recovery:
+- `RESEND_API_KEY`: API key for the Resend email service.
+- `EMAIL_FROM`: a verified sender address/domain in Resend (for example, `JantaNet <no-reply@your-verified-domain>`).
+- `NEXT_PUBLIC_APP_URL`: the public HTTPS origin used to construct reset links.
+
+The recovery endpoint stores only a SHA-256 hash of a cryptographically random, single-use token. Links expire after 30 minutes. Password changes invalidate all existing sessions. Never place the email API key in client-side variables or commit it.
+
 ## First administrator
 
 Only after the database is connected and the schema sync has completed, set `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` (14+ characters) and optionally `SEED_ADMIN_NAME` as private environment variables, then run `npm run db:seed` once from a secure environment. Do not add a public admin-registration endpoint and do not leave the seed password configured longer than needed.

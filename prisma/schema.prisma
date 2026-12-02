@@ -26,6 +26,7 @@ model User {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   sessions     Session[]
+  passwordResetTokens PasswordResetToken[]
   posts        Post[]
   comments     Comment[]
   likes        Like[]
@@ -215,4 +216,18 @@ model EventAttendee {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@unique([eventId, userId])
   @@index([userId])
+}
+
+
+model PasswordResetToken {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
 }

@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 type Mode = "login" | "register";
 
@@ -48,6 +49,7 @@ export default function AuthForm() {
         {error && <p className="auth-error" role="alert">{error}</p>}
         <button className="btn btn-primary auth-submit" type="submit" disabled={busy}>{busy ? "Please wait…" : mode === "register" ? "Create your account" : "Sign in securely"}</button>
       </form>
+      {mode === "login" && <p className="auth-legal"><Link href="/forgot-password">Forgot password?</Link></p>}
     </div>
   );
 }
