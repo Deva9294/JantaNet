@@ -45,7 +45,7 @@ export async function POST(request: Request, context: { params: Promise<{ conver
   }
   const message = await prisma.message.create({
     data: { conversationId, senderId: user.id, content: parsed.data.content },
-    include: { sender: { select: { id: true, name: true, avatarUrl: true } } }
+    include: { sender: { select: { id: true, name: true, avatarUrl: true } }, reactions: true }
   });
   await prisma.conversation.update({ where: { id: conversationId }, data: { updatedAt: new Date() } });
   publishMessage({ conversationId, message });
