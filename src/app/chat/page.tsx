@@ -3,7 +3,7 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
-type Person = { id: string; name: string; avatarUrl: string | null; bio?: string | null; lastReadAt?: string | null; lastDeliveredAt?: string | null };
+type Person = { id: string; name: string; avatarUrl: string | null; lastSeenAt?: string | null; bio?: string | null; lastReadAt?: string | null; lastDeliveredAt?: string | null };
 type Reaction = { id: string; messageId: string; userId: string; emoji: string };
 type Message = { id: string; content: string; createdAt: string; editedAt?: string | null; deletedAt?: string | null; sender: Person; reactions?: Reaction[] };
 type Conversation = { id: string; title: string | null; isGroup: boolean; members: Person[]; lastMessage: Message | null };
@@ -81,6 +81,13 @@ export default function ChatPage() {
     };
     return () => stream.close();
   }, [active, currentUserId, loadMessages, loadConversations]);
+
+  useEffect(() => {
+    const heartbeat = () => { void fetch("/api/presence", { method: "POST" }).catch(() => undefined); };
+    heartbeat();
+    const interval = window.setInterval(heartbeat, 30000);
+    return () => window.clearInterval(interval);
+  }, []);
 
   useEffect(() => {
     const timer = window.setTimeout(async () => {
@@ -224,7 +231,7 @@ export default function ChatPage() {
             <>
               <div className="chat-conversation-head">
                 <span className="chat-avatar">{conversationName(activeConversation).slice(0, 1).toUpperCase()}</span>
-                <div><strong>{conversationName(activeConversation)}</strong><small>{activeConversation.members.length} member{activeConversation.members.length === 1 ? "" : "s"}</small>{typingName && <small>{typingName} is typing…</small>}</div>
+                <div><strong>{conversationName(activeConversation)}</strong><small>{activeConversation.members.length} member{activeConversation.members.length === 1 ? "" : "s"}</small>{!activeConversation.isGroup && (() => { const other = activeConversation.members.find(member => member.id !== currentUserId); const seen = other?.lastSeenAt ? new Date(other.lastSeenAt).getTime() : 0; const online = seen > Date.now() - 90000; return <small>{online ? "● Online" : seen ? "Last seen " + new Date(seen).toLocaleString() : "Offline"}</small>; })()}{typingName && <small>{typingName} is typing…</small>}</div>
               </div>
               <div className="chat-messages">
                 {messages.map((message) => (
