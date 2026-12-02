@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { RadioTower, ShieldCheck } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import SignOutButton from "./sign-out-button";
+import ProfileEditor from "./profile-editor";
 
 export const dynamic = "force-dynamic";
 
@@ -16,12 +17,12 @@ export default async function ProfilePage() {
       <section className="container profile-content">
         <span className="eyebrow"><ShieldCheck size={14} /> YOUR ACCOUNT</span>
         <h1>Welcome, {user.name}</h1>
-        <p className="hero-copy">Your JantaNet identity is ready. More community features will arrive in upcoming phases.</p>
+        <p className="hero-copy">Manage your public identity on JantaNet.</p>
         <div className="profile-card">
           <div className="avatar">{user.name.slice(0, 1).toUpperCase()}</div>
           <div><h2>{user.name}</h2><p>{user.email}</p><span className="role-pill">{user.role}</span></div>
         </div>
-        <p className="profile-note">Profile editing, verification and account recovery are planned for the next identity milestone.</p>
+        <ProfileEditor initialName={user.name} initialBio={user.bio} />
       </section>
     </main>
   );
