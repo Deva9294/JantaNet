@@ -4,7 +4,8 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
 type Person = { id: string; name: string; avatarUrl: string | null; bio?: string | null; lastReadAt?: string | null; lastDeliveredAt?: string | null };
-type Message = { id: string; content: string; createdAt: string; sender: Person };
+type Reaction = { id: string; messageId: string; userId: string; emoji: string };
+type Message = { id: string; content: string; createdAt: string; editedAt?: string | null; deletedAt?: string | null; sender: Person; reactions?: Reaction[] };
 type Conversation = { id: string; title: string | null; isGroup: boolean; members: Person[]; lastMessage: Message | null };
 
 export default function ChatPage() {
@@ -16,6 +17,8 @@ export default function ChatPage() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [groupTitle, setGroupTitle] = useState("");
   const [content, setContent] = useState("");
+  const [editingId, setEditingId] = useState("");
+  const [editDraft, setEditDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [currentUserId, setCurrentUserId] = useState("");
@@ -65,9 +68,10 @@ export default function ChatPage() {
           void loadConversations().catch(() => undefined);
         }
         if (payload.message) {
-          setMessages((current) => current.some((message) => message.id === payload.message.id)
-            ? current
-            : [...current, payload.message]);
+          setMessages((current) => {
+            const exists = current.some((message) => message.id === payload.message.id);
+            return exists ? current.map((message) => message.id === payload.message.id ? payload.message : message) : [...current, payload.message];
+          });
           void loadConversations().catch(() => undefined);
         }
       } catch { /* ignore malformed event */ }
@@ -132,6 +136,28 @@ export default function ChatPage() {
     return () => window.clearTimeout(timer);
   }, [active, content]);
 
+  async function saveEdit(messageId: string) {
+    const response = await fetch("/api/messages/" + messageId, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content: editDraft }) });
+    const data = await response.json();
+    if (!response.ok) { setError(data.error || "Message update nahi hua"); return; }
+    setMessages(current => current.map(message => message.id === messageId ? data.message : message));
+    setEditingId(""); setEditDraft("");
+  }
+
+  async function deleteMessage(messageId: string) {
+    if (!window.confirm("Is message ko delete karna hai?")) return;
+    const response = await fetch("/api/messages/" + messageId, { method: "DELETE" });
+    const data = await response.json();
+    if (!response.ok) { setError(data.error || "Message delete nahi hua"); return; }
+    setMessages(current => current.map(message => message.id === messageId ? { ...message, content: "This message was deleted.", deletedAt: new Date().toISOString(), reactions: [] } : message));
+  }
+
+  async function toggleReaction(messageId: string, emoji: string) {
+    const response = await fetch("/api/messages/" + messageId + "/reactions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ emoji }) });
+    const data = await response.json();
+    if (!response.ok) { setError(data.error || "Reaction save nahi hua"); return; }
+    setMessages(current => current.map(message => message.id === messageId ? data.message : message));
+  }
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!content.trim() || !active) return;
@@ -204,8 +230,28 @@ export default function ChatPage() {
                 {messages.map((message) => (
                   <div key={message.id} className={"chat-message " + (message.sender.id === currentUserId ? "mine" : "")}>
                     <small>{message.sender.id === currentUserId ? "You" : message.sender.name}</small>
-                    <p>{message.content}</p>
-                    <time>{new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
+                    {editingId === message.id ? (
+                      <div className="chat-edit-row">
+                        <input value={editDraft} maxLength={4000} onChange={event => setEditDraft(event.target.value)} />
+                        <button onClick={() => void saveEdit(message.id)} disabled={!editDraft.trim()}>Save</button>
+                        <button onClick={() => setEditingId("")}>Cancel</button>
+                      </div>
+                    ) : <p>{message.content}</p>}
+                    <time>{new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}{message.editedAt ? " · edited" : ""}</time>
+                    {!message.deletedAt && <div className="chat-reactions">
+                      {["👍", "❤️", "😂", "😮", "😢", "🔥"].map(emoji => {
+                        const reactions = message.reactions || [];
+                        const count = reactions.filter(reaction => reaction.emoji === emoji).length;
+                        const mine = reactions.some(reaction => reaction.emoji === emoji && reaction.userId === currentUserId);
+                        return <button key={emoji} className={mine ? "active" : ""} onClick={() => void toggleReaction(message.id, emoji)} aria-label={emoji + " reaction"}>{emoji}{count ? " " + count : ""}</button>;
+                      })}
+                    </div>}
+                    {message.sender.id === currentUserId && !message.deletedAt && (
+                      <div className="chat-message-tools">
+                        <button onClick={() => { setEditingId(message.id); setEditDraft(message.content); }}>Edit</button>
+                        <button onClick={() => void deleteMessage(message.id)}>Delete</button>
+                      </div>
+                    )}
                     {message.sender.id === currentUserId && activeConversation && (() => {
                       const other = activeConversation.members.find((member) => member.id !== currentUserId);
                       const deliveredAt = other?.lastDeliveredAt ? new Date(other.lastDeliveredAt).getTime() : 0;
