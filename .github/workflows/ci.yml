@@ -24,6 +24,8 @@ jobs:
         run: npm install
       - name: Generate Prisma Client
         run: npm run db:generate
+      - name: Validate Prisma schema
+        run: npx prisma validate
       - name: Type check
         run: npm run typecheck
       - name: Lint
