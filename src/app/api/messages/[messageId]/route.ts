@@ -6,7 +6,7 @@ import { publishMessage } from "@/lib/realtime";
 import { areFriends } from "@/lib/friendship";
 
 export const runtime = "nodejs";
-const objectId = /^[a-f\\d]{24}$/i;
+const objectId = /^[a-f\d]{24}$/i;
 const schema = z.object({ content: z.string().trim().min(1).max(4000) });
 
 async function ownedMessage(messageId: string, userId: string) {
