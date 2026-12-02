@@ -55,7 +55,8 @@ export default function ChatPage() {
         const payload = JSON.parse(event.data);
         if (payload.receipt) {
           void loadConversations().catch(() => undefined);
-        }\n        if (payload.message) {
+        }
+        if (payload.message) {
           setMessages((current) => current.some((message) => message.id === payload.message.id)
             ? current
             : [...current, payload.message]);
