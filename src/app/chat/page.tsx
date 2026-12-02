@@ -55,7 +55,12 @@ export default function ChatPage() {
     stream.onmessage = (event) => {
       try {
         const payload = JSON.parse(event.data);
-        if (payload.typing && payload.typing.userId !== currentUserId) {\n          setTypingName(payload.typing.name);\n          if (typingTimeout.current) window.clearTimeout(typingTimeout.current);\n          typingTimeout.current = window.setTimeout(() => setTypingName(""), 2200);\n        }\n        if (payload.receipt) {
+        if (payload.typing && payload.typing.userId !== currentUserId) {
+          setTypingName(payload.typing.name);
+          if (typingTimeout.current) window.clearTimeout(typingTimeout.current);
+          typingTimeout.current = window.setTimeout(() => setTypingName(""), 2200);
+        }
+        if (payload.receipt) {
           void loadConversations().catch(() => undefined);
         }
         if (payload.message) {
@@ -84,7 +89,15 @@ export default function ChatPage() {
     return () => window.clearTimeout(timer);
   }, [query]);
 
-  async function sendFriendRequest(person: Person) {\n    setError("");\n    const response = await fetch("/api/friend-requests", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ recipientId: person.id }) });\n    const data = await response.json();\n    if (!response.ok) { setError(data.error || "Friend request send nahi hui"); return; }\n    setPendingIds(ids => ids.includes(person.id) ? ids : [...ids, person.id]);\n  }\n\n  async function startChat(person: Person) {
+  async function sendFriendRequest(person: Person) {
+    setError("");
+    const response = await fetch("/api/friend-requests", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ recipientId: person.id }) });
+    const data = await response.json();
+    if (!response.ok) { setError(data.error || "Friend request send nahi hui"); return; }
+    setPendingIds(ids => ids.includes(person.id) ? ids : [...ids, person.id]);
+  }
+
+  async function startChat(person: Person) {
     setError("");
     const response = await fetch("/api/conversations", {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -110,7 +123,15 @@ export default function ChatPage() {
     setSelectedIds([]); setGroupTitle(""); setQuery(""); setResults([]);
   }
 
-  useEffect(() => {\n    if (!active || !content.trim()) return;\n    const timer = window.setTimeout(() => {\n      void fetch("/api/conversations/" + active + "/typing", { method: "POST" }).catch(() => undefined);\n    }, 300);\n    return () => window.clearTimeout(timer);\n  }, [active, content]);\n\n  async function send(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    if (!active || !content.trim()) return;
+    const timer = window.setTimeout(() => {
+      void fetch("/api/conversations/" + active + "/typing", { method: "POST" }).catch(() => undefined);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [active, content]);
+
+  async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!content.trim() || !active) return;
     setBusy(true); setError("");
