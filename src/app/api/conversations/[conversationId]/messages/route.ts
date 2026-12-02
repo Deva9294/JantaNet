@@ -22,7 +22,7 @@ export async function GET(_request: Request, context: { params: Promise<{ conver
     where: { conversationId }, take: 100, orderBy: { createdAt: "desc" },
     include: { sender: { select: { id: true, name: true, avatarUrl: true } } }
   });
-  await prisma.conversationMember.update({ where: { conversationId_userId: { conversationId, userId: user.id } }, data: { lastReadAt: new Date() } });
+  await prisma.conversationMember.update({ where: { conversationId_userId: { conversationId, userId: user.id } }, data: { lastReadAt: new Date(), lastDeliveredAt: new Date() } });
   return NextResponse.json({ messages: messages.reverse() });
 }
 export async function POST(request: Request, context: { params: Promise<{ conversationId: string }> }) {
