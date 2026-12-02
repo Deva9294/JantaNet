@@ -22,7 +22,11 @@ export function publishReceipt(event: { conversationId: string; userId: string; 
   });
 }
 
-export function publishTyping(event: { conversationId: string; userId: string; name: string }) {\n  state.emitter.emit(event.conversationId, { conversationId: event.conversationId, typing: { userId: event.userId, name: event.name } });\n}\n\nexport function subscribeToConversation(conversationId: string, listener: (event: RealtimeEvent) => void) {
+export function publishTyping(event: { conversationId: string; userId: string; name: string }) {
+  state.emitter.emit(event.conversationId, { conversationId: event.conversationId, typing: { userId: event.userId, name: event.name } });
+}
+
+export function subscribeToConversation(conversationId: string, listener: (event: RealtimeEvent) => void) {
   state.emitter.on(conversationId, listener);
   return () => state.emitter.off(conversationId, listener);
 }
