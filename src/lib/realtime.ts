@@ -4,6 +4,7 @@ type RealtimeEvent = {
   conversationId: string;
   message?: unknown;
   receipt?: { userId: string; readAt: string; deliveredAt: string };
+  typing?: { userId: string; name: string };
 };
 type RealtimeState = { emitter: EventEmitter };
 const globalForRealtime = globalThis as typeof globalThis & { __jantanetRealtime?: RealtimeState };
@@ -21,7 +22,7 @@ export function publishReceipt(event: { conversationId: string; userId: string; 
   });
 }
 
-export function subscribeToConversation(conversationId: string, listener: (event: RealtimeEvent) => void) {
+export function publishTyping(event: { conversationId: string; userId: string; name: string }) {\n  state.emitter.emit(event.conversationId, { conversationId: event.conversationId, typing: { userId: event.userId, name: event.name } });\n}\n\nexport function subscribeToConversation(conversationId: string, listener: (event: RealtimeEvent) => void) {
   state.emitter.on(conversationId, listener);
   return () => state.emitter.off(conversationId, listener);
 }
