@@ -6,7 +6,7 @@ import { subscribeToConversation } from "@/lib/realtime";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const objectId = /^[a-f\\d]{24}$/i;
+const objectId = /^[a-f\d]{24}$/i;
 
 export async function GET(request: Request, context: { params: Promise<{ conversationId: string }> }) {
   const user = await getCurrentUser();
