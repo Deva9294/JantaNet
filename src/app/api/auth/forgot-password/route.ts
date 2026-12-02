@@ -62,7 +62,7 @@ export async function POST(request: Request) {
     if (!response.ok) {
       await prisma.passwordResetToken.deleteMany({ where: { tokenHash } });
       console.error("Password reset email provider returned", response.status);
-      return NextResponse.json({ error: "Unable to send password recovery email right now." }, { status: 502 });
+      return NextResponse.json(generic);
     }
 
     return NextResponse.json(generic);
