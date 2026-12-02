@@ -3,7 +3,7 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
-type Person = { id: string; name: string; avatarUrl: string | null; lastSeenAt?: string | null; bio?: string | null; lastReadAt?: string | null; lastDeliveredAt?: string | null };
+type Person = { id: string; name: string; avatarUrl: string | null; lastSeenAt?: string | null; bio?: string | null; lastReadAt?: string | null; lastDeliveredAt?: string | null; role?: string };
 type Reaction = { id: string; messageId: string; userId: string; emoji: string };
 type Message = { id: string; content: string; createdAt: string; editedAt?: string | null; deletedAt?: string | null; sender: Person; reactions?: Reaction[] };
 type Conversation = { id: string; title: string | null; isGroup: boolean; members: Person[]; lastMessage: Message | null };
@@ -101,7 +101,7 @@ export default function ChatPage() {
     return () => window.clearTimeout(timer);
   }, [query]);
 
-  async function sendFriendRequest(person: Person) {
+  async function removeGroupMember(conversationId: string, memberId: string) {\n    if (!window.confirm("Remove this member from the group?")) return;\n    const response = await fetch("/api/conversations/" + conversationId + "/members/" + memberId, { method: "DELETE" });\n    const data = await response.json();\n    if (!response.ok) { setError(data.error || "Member remove nahi hua"); return; }\n    await loadConversations();\n  }\n\n  async function sendFriendRequest(person: Person) {
     setError("");
     const response = await fetch("/api/friend-requests", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ recipientId: person.id }) });
     const data = await response.json();
@@ -231,7 +231,7 @@ export default function ChatPage() {
             <>
               <div className="chat-conversation-head">
                 <span className="chat-avatar">{conversationName(activeConversation).slice(0, 1).toUpperCase()}</span>
-                <div><strong>{conversationName(activeConversation)}</strong><small>{activeConversation.members.length} member{activeConversation.members.length === 1 ? "" : "s"}</small>{!activeConversation.isGroup && (() => { const other = activeConversation.members.find(member => member.id !== currentUserId); const seen = other?.lastSeenAt ? new Date(other.lastSeenAt).getTime() : 0; const online = seen > Date.now() - 90000; return <small>{online ? "● Online" : seen ? "Last seen " + new Date(seen).toLocaleString() : "Offline"}</small>; })()}{typingName && <small>{typingName} is typing…</small>}</div>
+                <div><strong>{conversationName(activeConversation)}</strong><small>{activeConversation.members.length} member{activeConversation.members.length === 1 ? "" : "s"}</small>{activeConversation.isGroup && <div className="chat-group-admin"><strong>Group members</strong>{activeConversation.members.map(member => <div key={member.id}><span>{member.name} {member.role === "ADMIN" ? "· Admin" : ""}</span>{activeConversation.members.some(m => m.id === currentUserId && m.role === "ADMIN") && member.id !== currentUserId && <button type="button" onClick={() => void removeGroupMember(activeConversation.id, member.id)}>Remove</button>}</div>)}</div>}{!activeConversation.isGroup && (() => { const other = activeConversation.members.find(member => member.id !== currentUserId); const seen = other?.lastSeenAt ? new Date(other.lastSeenAt).getTime() : 0; const online = seen > Date.now() - 90000; return <small>{online ? "● Online" : seen ? "Last seen " + new Date(seen).toLocaleString() : "Offline"}</small>; })()}{typingName && <small>{typingName} is typing…</small>}</div>
               </div>
               <div className="chat-messages">
                 {messages.map((message) => (
