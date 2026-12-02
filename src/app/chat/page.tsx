@@ -3,7 +3,7 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 
-type Person = { id: string; name: string; avatarUrl: string | null; bio?: string | null };
+type Person = { id: string; name: string; avatarUrl: string | null; bio?: string | null; lastReadAt?: string | null; lastDeliveredAt?: string | null };
 type Message = { id: string; content: string; createdAt: string; sender: Person };
 type Conversation = { id: string; title: string | null; isGroup: boolean; members: Person[]; lastMessage: Message | null };
 
@@ -53,7 +53,7 @@ export default function ChatPage() {
     stream.onmessage = (event) => {
       try {
         const payload = JSON.parse(event.data);
-        if (payload.message) {
+        if (payload.receipt) {\n          void loadConversations().catch(() => undefined);\n        }\n        if (payload.message) {
           setMessages((current) => current.some((message) => message.id === payload.message.id)
             ? current
             : [...current, payload.message]);
@@ -179,6 +179,13 @@ export default function ChatPage() {
                     <small>{message.sender.id === currentUserId ? "You" : message.sender.name}</small>
                     <p>{message.content}</p>
                     <time>{new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
+                    {message.sender.id === currentUserId && activeConversation && (() => {
+                      const other = activeConversation.members.find((member) => member.id !== currentUserId);
+                      const deliveredAt = other?.lastDeliveredAt ? new Date(other.lastDeliveredAt).getTime() : 0;
+                      const readAt = other?.lastReadAt ? new Date(other.lastReadAt).getTime() : 0;
+                      const sentAt = new Date(message.createdAt).getTime();
+                      return <small className="chat-receipt">{readAt >= sentAt ? "Seen" : deliveredAt >= sentAt ? "Delivered" : "Sent"}</small>;
+                    })()}
                   </div>
                 ))}
               </div>
