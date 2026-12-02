@@ -65,7 +65,7 @@ export default function ChatPage() {
       // EventSource automatically reconnects when the connection is interrupted.
     };
     return () => stream.close();
-  }, [active, loadMessages]);
+  }, [active, loadMessages, loadConversations]);
 
   useEffect(() => {
     const timer = window.setTimeout(async () => {
