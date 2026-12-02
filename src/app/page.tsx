@@ -1,74 +1,58 @@
 import Link from "next/link";
-import { ArrowRight, Globe2, ShieldCheck, Sparkles, Users, MessageCircle, PlaySquare, BriefcaseBusiness, Cloud, Wallet, Bot, RadioTower } from "lucide-react";
+import { ArrowRight, Users, MessageCircle, CalendarDays, Vote, Newspaper, UserRound, ShieldCheck, RadioTower, Compass } from "lucide-react";
+import { getCurrentUser } from "@/lib/auth";
 
-const modules = [
-  { icon: Users, title: "Social community", description: "Profiles, feed, pages, groups, polls and events." },
-  { icon: MessageCircle, title: "Messaging", description: "Private and group conversations, presence and sharing." },
-  { icon: PlaySquare, title: "Creator studio", description: "Publish media, grow an audience and track performance." },
-  { icon: BriefcaseBusiness, title: "Business & jobs", description: "Business pages, leads, hiring and professional profiles." },
-  { icon: Globe2, title: "Communities", description: "Topic spaces, channels, roles and community discovery." },
-  { icon: Cloud, title: "Personal cloud", description: "Files, photos, sharing and backup plans." },
-  { icon: Wallet, title: "Payments", description: "A future provider-led wallet and compliant payment experience." },
-  { icon: Bot, title: "AI assistant", description: "Helpful discovery, translation and productivity tools." }
+const spaces = [
+  { href: "/feed", icon: Newspaper, title: "News Feed", description: "Share updates, read posts and connect through conversations.", status: "Available" },
+  { href: "/community", icon: Users, title: "Community Hub", description: "Create and discover groups, pages, polls and events.", status: "Available" },
+  { href: "/profile", icon: UserRound, title: "Your Profile", description: "View your JantaNet account and sign out securely.", status: "Available" },
+  { href: "/community", icon: CalendarDays, title: "Events", description: "Create events and mark your attendance from Community Hub.", status: "Inside Community Hub" },
+  { href: "/community", icon: Vote, title: "Polls", description: "Ask your community a question and vote on active polls.", status: "Inside Community Hub" },
+  { href: "/community", icon: MessageCircle, title: "Groups & Pages", description: "Build public groups and follow community pages.", status: "Inside Community Hub" }
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  const user = await getCurrentUser();
   return (
     <>
       <header className="site-header">
         <nav className="container nav" aria-label="Main navigation">
-          <Link className="brand" href="/" aria-label="JantaNet home">
-            <span className="brand-mark"><RadioTower size={21} /></span>
-            <span>Janta<span className="gradient-text">Net</span></span>
-          </Link>
+          <Link className="brand" href="/" aria-label="JantaNet home"><span className="brand-mark"><RadioTower size={21} /></span><span>Janta<span className="gradient-text">Net</span></span></Link>
           <div className="nav-links">
-            <a href="#modules">Modules</a><a href="/feed">Community feed</a><a href="/community">Community Hub</a><a href="#principles">Our principles</a><a href="#roadmap">Roadmap</a>
+            <Link href="/dashboard">Dashboard</Link><Link href="/feed">News Feed</Link><Link href="/community">Community</Link><Link href="/profile">Profile</Link>
           </div>
           <div className="nav-actions">
-            <a className="btn" href="#modules">Explore</a>
-            <a className="btn btn-primary" href="#roadmap">Get updates <ArrowRight size={16} /></a>
+            {user ? <Link className="btn btn-primary" href="/dashboard">Open dashboard <ArrowRight size={16} /></Link> : <Link className="btn btn-primary" href="/login">Join JantaNet <ArrowRight size={16} /></Link>}
           </div>
         </nav>
       </header>
       <main>
-        <section className="hero container">
-          <span className="eyebrow"><Sparkles size={14} /> A new digital community is taking shape</span>
-          <h1>One place to <span className="gradient-text">connect, create</span> and grow.</h1>
-          <p className="hero-copy">JantaNet brings people, communities, creators and businesses closer — with privacy, transparency and useful technology at its core.</p>
+        <section className="hero container home-hero">
+          <span className="eyebrow"><Compass size={14} /> YOUR PEOPLE. YOUR COMMUNITY.</span>
+          <h1>Welcome to <span className="gradient-text">JantaNet</span></h1>
+          <p className="hero-copy">A place to connect with people, share what matters and build communities. Choose a space below to get started.</p>
           <div className="hero-actions">
-            <a className="btn btn-primary" href="#modules">Discover the ecosystem <ArrowRight size={17} /></a>
-            <a className="btn" href="#roadmap">View the roadmap</a>
+            <Link className="btn btn-primary" href={user ? "/dashboard" : "/login"}>{user ? "Go to dashboard" : "Create free account"} <ArrowRight size={17} /></Link>
+            <Link className="btn" href="/feed">Explore the feed</Link>
           </div>
-          <p className="hero-note">Built in phases. Designed around people. Privacy by default.</p>
+          <p className="hero-note"><ShieldCheck size={14} /> Secure sign-in · Community tools · Mobile-friendly</p>
         </section>
-        <section className="section container" id="modules">
-          <div className="section-heading">
-            <span className="eyebrow">THE ECOSYSTEM</span>
-            <h2>More than a social network.</h2>
-            <p>A connected set of experiences, introduced carefully so every module is secure, reliable and genuinely useful.</p>
-          </div>
+        <section className="section container" id="spaces">
+          <div className="section-heading"><span className="eyebrow">YOUR JANTANET</span><h2>Explore the platform</h2><p>These links open the actual sections currently included in the application.</p></div>
           <div className="module-grid">
-            {modules.map(({ icon: Icon, title, description }) => (
-              <article className="module-card" key={title}>
-                <div className="module-icon"><Icon size={21} /></div>
-                <h3>{title}</h3><p>{description}</p>
-              </article>
+            {spaces.map(({ href, icon: Icon, title, description, status }) => (
+              <Link className="module-card home-space-card" href={href} key={title}>
+                <div className="module-icon"><Icon size={21} /></div><span className="space-status">{status}</span><h3>{title}</h3><p>{description}</p><span className="space-open">Open section <ArrowRight size={14} /></span>
+              </Link>
             ))}
           </div>
         </section>
-        <section className="section container" id="principles">
-          <div className="section-heading"><span className="eyebrow">OUR PROMISE</span><h2>Technology with people at the centre.</h2></div>
-          <div className="principles">
-            <article className="principle"><ShieldCheck size={22} /><h3>Privacy & safety</h3><p>Secure defaults, clear permissions, transparent controls and accountable moderation.</p></article>
-            <article className="principle"><Users size={22} /><h3>Inclusive by design</h3><p>Accessible, mobile-first experiences with a foundation for multilingual communities.</p></article>
-            <article className="principle"><Sparkles size={22} /><h3>Useful innovation</h3><p>AI and automation added with consent, explainability and practical value.</p></article>
-          </div>
-        </section>
-        <section className="section container" id="roadmap">
-          <div className="section-heading"><span className="eyebrow">DELIVERY ROADMAP</span><h2>Built step by step, not all at once.</h2><p>Foundation → Identity → Social → Messaging → Communities & business → Creator tools → Cloud & AI → Payments → Scale and governance.</p></div>
+        <section className="section container home-next">
+          <div><span className="eyebrow">GET STARTED</span><h2>{user ? "Continue building your community." : "Your community starts with you."}</h2><p>{user ? "Open your dashboard to reach the main JantaNet sections." : "Create an account or sign in to publish posts, join groups and take part in community activities."}</p></div>
+          <Link className="btn btn-primary" href={user ? "/dashboard" : "/login"}>{user ? "Open dashboard" : "Sign in / Register"} <ArrowRight size={16} /></Link>
         </section>
       </main>
-      <footer className="footer"><div className="container footer-inner"><span>© {new Date().getFullYear()} JantaNet. Connect • Chat • Share • Earn.</span><span>People-first. Privacy-minded. Built in phases.</span></div></footer>
+      <footer className="footer"><div className="container footer-inner"><span>© {new Date().getFullYear()} JantaNet. Connect • Chat • Share.</span><span>Built for people and communities.</span></div></footer>
     </>
   );
 }

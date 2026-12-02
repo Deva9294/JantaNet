@@ -50,7 +50,7 @@ export default function FeedPage() {
   }
 
   return <main className="feed-shell">
-    <header className="feed-header"><Link href="/" className="feed-brand">Janta<span>Net</span></Link><Link href="/profile" className="feed-profile">My profile</Link></header>
+    <header className="feed-header"><Link href="/" className="feed-brand">Janta<span>Net</span></Link><nav className="feed-nav"><Link href="/dashboard" className="feed-profile">Dashboard</Link><Link href="/community" className="feed-profile">Community</Link><Link href="/profile" className="feed-profile">My profile</Link></nav></header>
     <section className="feed-content">
       <div className="feed-intro"><p className="eyebrow">YOUR COMMUNITY</p><h1>News Feed</h1><p>Share an update, start a conversation and stay connected.</p></div>
       <form className="composer" onSubmit={publish}>
