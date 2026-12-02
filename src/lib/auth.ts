@@ -64,6 +64,40 @@ export async function destroyCurrentSession() {
 }
 
 export function hasSameOrigin(request: Request) {
-  const origin = request.headers.get("origin");
-  return Boolean(origin) && origin === new URL(request.url).origin;
+  const originHeader = request.headers.get("origin");
+  if (!originHeader) return false;
+
+  let origin: URL;
+  try {
+    origin = new URL(originHeader);
+  } catch {
+    return false;
+  }
+
+  // Render and other reverse proxies may expose an internal request URL.
+  // Prefer the externally visible forwarded host/protocol when available.
+  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  const host = forwardedHost || request.headers.get("host");
+  const protocol = forwardedProto || new URL(request.url).protocol.replace(":", "");
+
+  const allowedOrigins = new Set<string>();
+  if (host) {
+    allowedOrigins.add(`${protocol}://${host}`);
+  }
+
+  // Explicit deployment URL is an additional exact allow-list entry.
+  const configuredAppUrl = process.env.NEXT_PUBLIC_APP_URL;
+  if (configuredAppUrl) {
+    try {
+      allowedOrigins.add(new URL(configuredAppUrl).origin);
+    } catch {
+      // Ignore a malformed optional URL; the request-host check still applies.
+    }
+  }
+
+  // Keep the direct request origin as a fallback for non-proxied deployments.
+  allowedOrigins.add(new URL(request.url).origin);
+
+  return allowedOrigins.has(origin.origin);
 }
