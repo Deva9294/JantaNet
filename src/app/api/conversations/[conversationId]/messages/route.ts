@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser, hasSameOrigin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { publishMessage } from "@/lib/realtime";
+import { publishMessage, publishReceipt } from "@/lib/realtime";
 import { areFriends } from "@/lib/friendship";
 export const runtime = "nodejs";
 const schema = z.object({ content: z.string().trim().min(1).max(4000) });
@@ -22,7 +22,10 @@ export async function GET(_request: Request, context: { params: Promise<{ conver
     where: { conversationId }, take: 100, orderBy: { createdAt: "desc" },
     include: { sender: { select: { id: true, name: true, avatarUrl: true } } }
   });
-  await prisma.conversationMember.update({ where: { conversationId_userId: { conversationId, userId: user.id } }, data: { lastReadAt: new Date(), lastDeliveredAt: new Date() } });
+  const readAt = new Date();
+  const deliveredAt = readAt;
+  await prisma.conversationMember.update({ where: { conversationId_userId: { conversationId, userId: user.id } }, data: { lastReadAt: readAt, lastDeliveredAt: deliveredAt } });
+  publishReceipt({ conversationId, userId: user.id, readAt, deliveredAt });
   return NextResponse.json({ messages: messages.reverse() });
 }
 export async function POST(request: Request, context: { params: Promise<{ conversationId: string }> }) {
