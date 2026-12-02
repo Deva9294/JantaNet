@@ -43,8 +43,22 @@ export default function ChatPage() {
   useEffect(() => {
     if (!active) { setMessages([]); return; }
     loadMessages(active).catch((cause) => setError(cause instanceof Error ? cause.message : "Messages load nahi hue"));
-    const timer = window.setInterval(() => loadMessages(active).catch(() => undefined), 5000);
-    return () => window.clearInterval(timer);
+    const stream = new EventSource("/api/conversations/" + active + "/stream");
+    stream.onmessage = (event) => {
+      try {
+        const payload = JSON.parse(event.data);
+        if (payload.message) {
+          setMessages((current) => current.some((message) => message.id === payload.message.id)
+            ? current
+            : [...current, payload.message]);
+          void loadConversations().catch(() => undefined);
+        }
+      } catch { /* ignore malformed event */ }
+    };
+    stream.onerror = () => {
+      // EventSource automatically reconnects when the connection is interrupted.
+    };
+    return () => stream.close();
   }, [active, loadMessages]);
 
   useEffect(() => {
@@ -173,7 +187,7 @@ export default function ChatPage() {
         </section>
       </section>
       {error && <p className="chat-error" role="alert">{error}</p>}
-      <p className="chat-note">Messages refresh automatically every few seconds. Live push delivery is planned for a later upgrade.</p>
+      <p className="chat-note">Live message delivery is connected. If the network drops, chat automatically reconnects.</p>
     </main>
   );
 }
