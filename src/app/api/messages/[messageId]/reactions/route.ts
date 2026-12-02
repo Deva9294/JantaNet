@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getCurrentUser, hasSameOrigin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { publishMessage } from "@/lib/realtime";
+import { areFriends } from "@/lib/friendship";
 
 export const runtime = "nodejs";
 const objectId = /^[a-f\\d]{24}$/i;
@@ -19,6 +20,10 @@ export async function POST(request: Request, context: { params: Promise<{ messag
   const message = await prisma.message.findUnique({ where: { id: messageId }, include: { conversation: { include: { members: { select: { userId: true } } } } } });
   if (!message || !message.conversation.members.some(member => member.userId === user.id) || message.deletedAt) {
     return NextResponse.json({ error: "Message not found." }, { status: 404 });
+  }
+  if (!message.conversation.isGroup) {
+    const other = message.conversation.members.find(member => member.userId !== user.id);
+    if (!other || !(await areFriends(user.id, other.userId))) return NextResponse.json({ error: "Friendship required." }, { status: 403 });
   }
   const key = { messageId_userId_emoji: { messageId, userId: user.id, emoji: parsed.data.emoji } };
   const existing = await prisma.messageReaction.findUnique({ where: key });
