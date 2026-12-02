@@ -5,12 +5,18 @@
 - Hash passwords with a modern password hashing algorithm through the selected auth provider.
 - Use secure, HttpOnly, SameSite cookies; rotate sessions after authentication and privilege changes.
 - Enforce authorization on the server for every protected read and write.
-- Add email/phone verification, account recovery safeguards and login rate limits.
+- Add email verification, secure account recovery and login/register rate limits.
 - Validate and normalize user input; escape output and protect against CSRF, XSS, SSRF and injection.
 - Store secrets only in deployment secret settings. Rotate any credential that is ever exposed.
 - Add audit events for privileged actions and account/security changes.
 - Minimize personal data; define retention, export and deletion workflows.
 - Add dependency scanning, secret scanning, security headers and backup-restore drills.
+
+## Database and deployment
+- Production must use the configured MongoDB Atlas database named `jantanet`; keep the complete URI only in Render secret settings.
+- Restrict Atlas network access where supported, use a strong database user and enable backups appropriate to the service's recovery needs.
+- Verify the live `/api/health` response reports MongoDB connected before treating deployment as healthy.
+- Test schema changes and restore procedures in a non-production environment before applying risky changes to production.
 
 ## High-risk modules
 - **Messaging encryption**: do not market chats as end-to-end encrypted until protocol design, key lifecycle, multi-device behavior, metadata exposure and independent review are complete.
@@ -21,12 +27,11 @@
 ## Incident readiness
 Define severity levels, security contact, incident runbooks, key rotation, user notification criteria, backup restoration and post-incident review before public scale.
 
-
-## Phase 2 deployment gate
-The initial email/password flow is a foundation, not yet ready for an unrestricted public launch. Before enabling public registration:
-- Put the app behind Redis-backed IP + account rate limits for register/login and add bot protection.
+## Current launch gates
+The initial email/password flow is a foundation, not yet ready for unrestricted public registration. Before opening registration broadly:
+- Add Redis-backed IP and account rate limits for registration/login and bot protection.
 - Add email verification and secure password recovery with one-time, hashed, expiring tokens.
-- Configure a managed PostgreSQL database, TLS-only connection string, backups and restore test.
+- Verify the production MongoDB Atlas URI, access controls, backups and restore test.
 - Configure HTTPS and verify secure cookie behavior on the production domain.
-- Add automated auth tests, dependency/secret scanning and an independent security review.
+- Add automated authentication and authorization tests, dependency/secret scanning and an independent security review.
 - Create the first administrator only through the documented one-time seed process. Never expose role selection in public registration.

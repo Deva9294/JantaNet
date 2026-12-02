@@ -15,13 +15,20 @@ async function main() {
     throw new Error("Admin password must be at least 14 characters and at most 72 UTF-8 bytes.");
   }
 
+  const existing = await prisma.user.findUnique({ where: { email } });
+  if (existing) {
+    if (existing.role !== UserRole.ADMIN) {
+      throw new Error("The configured seed email already belongs to a non-admin account. Choose a dedicated admin email.");
+    }
+    console.log("Admin account already exists; existing name and password were left unchanged.");
+    return;
+  }
+
   const passwordHash = await hash(password, 12);
-  await prisma.user.upsert({
-    where: { email },
-    update: { name, passwordHash, role: UserRole.ADMIN },
-    create: { name, email, passwordHash, role: UserRole.ADMIN }
+  await prisma.user.create({
+    data: { name, email, passwordHash, role: UserRole.ADMIN }
   });
-  console.log("Admin account seeded.");
+  console.log("Admin account created.");
 }
 
 main().finally(async () => prisma.$disconnect());
