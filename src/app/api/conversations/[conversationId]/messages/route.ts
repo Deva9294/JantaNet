@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { publishMessage } from "@/lib/realtime";
 export const runtime = "nodejs";
 const schema = z.object({ content: z.string().trim().min(1).max(4000) });
-const objectId = /^[a-f\\d]{24}$/i;
+const objectId = /^[a-f\d]{24}$/i;
 export async function GET(_request: Request, context: { params: Promise<{ conversationId: string }> }) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
