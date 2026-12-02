@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getCurrentUser, hasSameOrigin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { publishMessage } from "@/lib/realtime";
+import { areFriends } from "@/lib/friendship";
 
 export const runtime = "nodejs";
 const objectId = /^[a-f\\d]{24}$/i;
@@ -14,6 +15,10 @@ async function ownedMessage(messageId: string, userId: string) {
     include: { conversation: { include: { members: { select: { userId: true } } } } }
   });
   if (!message || !message.conversation.members.some(member => member.userId === userId)) return null;
+  if (!message.conversation.isGroup) {
+    const other = message.conversation.members.find(member => member.userId !== userId);
+    if (!other || !(await areFriends(userId, other.userId))) return null;
+  }
   return message;
 }
 
