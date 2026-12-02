@@ -3,7 +3,7 @@ import { getCurrentUser, hasSameOrigin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
-const objectId = /^[a-f\\d]{24}$/i;
+const objectId = /^[a-f\d]{24}$/i;
 
 export async function DELETE(request: Request, context: { params: Promise<{ conversationId: string; memberId: string }> }) {
   if (!hasSameOrigin(request)) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
