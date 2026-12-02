@@ -4,11 +4,20 @@ The repository includes a Render Blueprint at `render.yaml`. It creates a Node w
 
 ## Required before first deploy
 
-1. Merge the deployment-ready pull request into `main`.
-2. Create a managed PostgreSQL database. Use a production database with backups enabled; do not use an ephemeral/local database.
-3. In the Render web service environment, set `DATABASE_URL` to the database's **internal** connection URL when the database and service are in the same Render region. Keep TLS/SSL required as directed by the database provider. Never commit this value.
-4. Confirm `NEXT_PUBLIC_APP_URL` matches the actual public Render service URL. The blueprint default is `https://jantanet.onrender.com`; change it if Render assigns a different hostname or a custom domain is connected.
-5. Deploy. The build runs `npm install --include=dev`, Prisma Client generation and `next build`. The explicit `--include=dev` is required because TypeScript, ESLint and Prisma CLI are development dependencies even when Render sets `NODE_ENV=production`. The start command applies committed migrations using `prisma migrate deploy` before starting Next.js.
+1. Create a MongoDB Atlas cluster and a database user with a strong password.
+2. In Atlas Network Access, allow only the outbound IP ranges supported by your hosting plan where possible. Avoid a permanent `0.0.0.0/0` rule.
+3. In Atlas, open **Connect → Drivers** and copy the Node.js connection string. Ensure the database name `jantanet` appears after the cluster hostname and before the query string.
+4. In the Render web service environment, set `DATABASE_URL` to the complete MongoDB Atlas SRV URI. Keep credentials private and never commit this value.
+5. Confirm `NEXT_PUBLIC_APP_URL` matches the actual public Render service URL.
+6. Deploy and verify the database health endpoint, registration, login and core social routes in a private staging environment.
+
+Example URI shape (replace placeholders; do not use this example as a real credential):
+
+```text
+mongodb+srv://DB_USER:ENCODED_PASSWORD@cluster0.example.mongodb.net/jantanet?retryWrites=true&w=majority
+```
+
+The database path `/jantanet` is required. A URI ending in `.mongodb.net/?retryWrites=...` has no database name and causes Prisma error P1013. Percent-encode reserved URL characters in the password.
 
 ## Render settings
 
@@ -19,14 +28,14 @@ The repository includes a Render Blueprint at `render.yaml`. It creates a Node w
 - Health check: `/api/health`
 - Required secret: `DATABASE_URL`
 
-The repository currently has no npm lockfile, so the blueprint uses `npm install --include=dev` rather than `npm ci`. Add and commit a lockfile before adopting immutable/reproducible installs.
+The start command validates the MongoDB URL without printing credentials, then runs Prisma `db push` before starting Next.js. The repository currently has no npm lockfile, so the blueprint uses `npm install --include=dev` rather than `npm ci`. Add and commit a lockfile before adopting immutable/reproducible installs.
 
 ## First administrator
 
-Only after the database is connected and migrations have completed, set `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` (14+ characters) and optionally `SEED_ADMIN_NAME` as private environment variables, then run `npm run db:seed` once from a secure environment. Do not add a public admin-registration endpoint and do not leave the seed password configured longer than needed.
+Only after the database is connected and the schema sync has completed, set `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` (14+ characters) and optionally `SEED_ADMIN_NAME` as private environment variables, then run `npm run db:seed` once from a secure environment. Do not add a public admin-registration endpoint and do not leave the seed password configured longer than needed.
 
 ## Launch limitations
 
-This is a deployable early-stage foundation, not a public-launch-ready social platform. Before opening registration broadly, implement email verification and password recovery, distributed rate limits/bot protection, automated auth tests, security headers and independent security review. Configure database backups and test restoration. Messaging, media uploads, moderation, realtime notifications, payments, creator tools and cloud storage are not implemented.
+This is an early-stage foundation, not a public-launch-ready social platform. Before opening registration broadly, implement email verification and password recovery, distributed rate limits/bot protection, automated auth tests, security headers and independent security review. Configure Atlas backups and test restoration. Messaging, media uploads, moderation, realtime notifications, payments, creator tools and cloud storage are not implemented.
 
-The health endpoint checks that the web process responds; it does not prove database connectivity. Verify registration/login and migration status in a private staging environment before public use. Free Render services may sleep and have limited resources; choose an appropriate paid instance and database plan for production reliability.
+The health endpoint pings MongoDB and returns HTTP 503 when the database is unreachable. A successful GitHub build does not prove the production Atlas connection is configured. Free Render services may sleep and have limited resources; choose suitable hosting and database plans for production reliability.
