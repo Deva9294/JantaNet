@@ -159,7 +159,7 @@ export default function ChatPage() {
     <main className="chat-shell">
       <header className="chat-header">
         <Link href="/dashboard" className="chat-brand">Janta<span>Net</span></Link>
-        <nav><Link href="/feed">Feed</Link><Link href="/community">Groups</Link><Link href="/friends">Friends</Link><Link href="/profile">Profile</Link></nav>
+        <nav><Link href="/feed">Feed</Link><Link href="/community">Groups</Link><Link href="/friends">Friends</Link><Link href="/notifications">Notifications</Link><Link href="/profile">Profile</Link></nav>
       </header>
       <section className="chat-layout">
         <aside className="chat-sidebar">
