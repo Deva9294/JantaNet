@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
 type Person = { id: string; name: string; avatarUrl: string | null; bio?: string | null; lastReadAt?: string | null; lastDeliveredAt?: string | null };
@@ -21,6 +21,8 @@ export default function ChatPage() {
   const [currentUserId, setCurrentUserId] = useState("");
   const [friendIds, setFriendIds] = useState<string[]>([]);
   const [pendingIds, setPendingIds] = useState<string[]>([]);
+  const [typingName, setTypingName] = useState("");
+  const typingTimeout = useRef<ReturnType<typeof window.setTimeout> | null>(null);
   const activeConversation = conversations.find((conversation) => conversation.id === active);
 
   const loadConversations = useCallback(async () => {
@@ -53,7 +55,7 @@ export default function ChatPage() {
     stream.onmessage = (event) => {
       try {
         const payload = JSON.parse(event.data);
-        if (payload.receipt) {
+        if (payload.typing && payload.typing.userId !== currentUserId) {\n          setTypingName(payload.typing.name);\n          if (typingTimeout.current) window.clearTimeout(typingTimeout.current);\n          typingTimeout.current = window.setTimeout(() => setTypingName(""), 2200);\n        }\n        if (payload.receipt) {
           void loadConversations().catch(() => undefined);
         }
         if (payload.message) {
@@ -108,7 +110,7 @@ export default function ChatPage() {
     setSelectedIds([]); setGroupTitle(""); setQuery(""); setResults([]);
   }
 
-  async function send(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => {\n    if (!active || !content.trim()) return;\n    const timer = window.setTimeout(() => {\n      void fetch("/api/conversations/" + active + "/typing", { method: "POST" }).catch(() => undefined);\n    }, 300);\n    return () => window.clearTimeout(timer);\n  }, [active, content]);\n\n  async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!content.trim() || !active) return;
     setBusy(true); setError("");
@@ -174,7 +176,7 @@ export default function ChatPage() {
             <>
               <div className="chat-conversation-head">
                 <span className="chat-avatar">{conversationName(activeConversation).slice(0, 1).toUpperCase()}</span>
-                <div><strong>{conversationName(activeConversation)}</strong><small>{activeConversation.members.length} member{activeConversation.members.length === 1 ? "" : "s"}</small></div>
+                <div><strong>{conversationName(activeConversation)}</strong><small>{activeConversation.members.length} member{activeConversation.members.length === 1 ? "" : "s"}</small>{typingName && <small>{typingName} is typing…</small>}</div>
               </div>
               <div className="chat-messages">
                 {messages.map((message) => (
