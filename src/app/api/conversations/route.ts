@@ -12,7 +12,7 @@ export async function GET() {
   const memberships = await prisma.conversationMember.findMany({
     where: { userId: user.id },
     include: { conversation: { include: {
-      members: { include: { user: { select: { id: true, name: true, avatarUrl: true } } } },
+      members: { include: { user: { select: { id: true, name: true, avatarUrl: true, lastSeenAt: true } } } },
       messages: { take: 1, orderBy: { createdAt: "desc" }, include: { sender: { select: { id: true, name: true } } } }
     } } },
     orderBy: { conversation: { updatedAt: "desc" } }, take: 50
