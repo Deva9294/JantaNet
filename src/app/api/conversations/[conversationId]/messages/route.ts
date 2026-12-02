@@ -20,7 +20,7 @@ export async function GET(_request: Request, context: { params: Promise<{ conver
   }
   const messages = await prisma.message.findMany({
     where: { conversationId }, take: 100, orderBy: { createdAt: "desc" },
-    include: { sender: { select: { id: true, name: true, avatarUrl: true } } }
+    include: { sender: { select: { id: true, name: true, avatarUrl: true } }, reactions: true }
   });
   const readAt = new Date();
   const deliveredAt = readAt;
@@ -45,7 +45,7 @@ export async function POST(request: Request, context: { params: Promise<{ conver
   }
   const message = await prisma.message.create({
     data: { conversationId, senderId: user.id, content: parsed.data.content },
-    include: { sender: { select: { id: true, name: true, avatarUrl: true } } }
+    include: { sender: { select: { id: true, name: true, avatarUrl: true } }, reactions: true }
   });
   await prisma.conversation.update({ where: { id: conversationId }, data: { updatedAt: new Date() } });
   publishMessage({ conversationId, message });
