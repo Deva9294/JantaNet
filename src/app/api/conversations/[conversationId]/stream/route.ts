@@ -32,12 +32,12 @@ export async function GET(request: Request, context: { params: Promise<{ convers
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
       const send = (payload: unknown) => {
-        try { controller.enqueue(encoder.encode(`data: ${JSON.stringify(payload)}\\n\\n`)); } catch { /* client disconnected */ }
+        try { controller.enqueue(encoder.encode(`data: ${JSON.stringify(payload)}\n\n`)); } catch { /* client disconnected */ }
       };
       send({ type: "connected" });
       unsubscribe = subscribeToConversation(conversationId, (event) => send(event));
       heartbeat = setInterval(() => {
-        try { controller.enqueue(encoder.encode(": keep-alive\\n\\n")); } catch { /* client disconnected */ }
+        try { controller.enqueue(encoder.encode(": keep-alive\n\n")); } catch { /* client disconnected */ }
       }, 25000);
       request.signal.addEventListener("abort", () => {
         unsubscribe();
