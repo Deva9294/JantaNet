@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser, hasSameOrigin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { publishMessage } from "@/lib/realtime";
 export const runtime = "nodejs";
 const schema = z.object({ content: z.string().trim().min(1).max(4000) });
 const objectId = /^[a-f\\d]{24}$/i;
@@ -35,5 +36,6 @@ export async function POST(request: Request, context: { params: Promise<{ conver
     include: { sender: { select: { id: true, name: true, avatarUrl: true } } }
   });
   await prisma.conversation.update({ where: { id: conversationId }, data: { updatedAt: new Date() } });
+  publishMessage({ conversationId, message });
   return NextResponse.json({ message }, { status: 201 });
 }
