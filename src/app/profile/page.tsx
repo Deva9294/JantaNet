@@ -12,7 +12,7 @@ export default async function ProfilePage() {
 
   return (
     <main className="profile-page">
-      <header className="site-header"><nav className="container nav"><Link className="brand" href="/"><span className="brand-mark"><RadioTower size={21} /></span><span>Janta<span className="gradient-text">Net</span></span></Link><SignOutButton /></nav></header>
+      <header className="site-header"><nav className="container nav"><Link className="brand" href="/"><span className="brand-mark"><RadioTower size={21} /></span><span>Janta<span className="gradient-text">Net</span></span></Link><div className="nav-links"><Link href="/dashboard">Dashboard</Link><Link href="/feed">News Feed</Link><Link href="/community">Community</Link></div><SignOutButton /></nav></header>
       <section className="container profile-content">
         <span className="eyebrow"><ShieldCheck size={14} /> YOUR ACCOUNT</span>
         <h1>Welcome, {user.name}</h1>
