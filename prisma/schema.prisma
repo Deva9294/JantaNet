@@ -248,6 +248,7 @@ model ConversationMember {
   conversationId String @db.ObjectId
   userId         String @db.ObjectId
   joinedAt       DateTime @default(now())
+  role           String @default("MEMBER")
   lastReadAt     DateTime?
   lastDeliveredAt DateTime?
   conversation  Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)

@@ -24,7 +24,7 @@ export async function GET() {
   }));
   const conversations = memberships.filter((_, index) => visible[index]).map(({ conversation }) => ({
     id: conversation.id, title: conversation.title, isGroup: conversation.isGroup,
-    updatedAt: conversation.updatedAt, members: conversation.members.map(m => ({ ...m.user, lastReadAt: m.lastReadAt, lastDeliveredAt: m.lastDeliveredAt })),
+    updatedAt: conversation.updatedAt, members: conversation.members.map(m => ({ ...m.user, role: m.role, lastReadAt: m.lastReadAt, lastDeliveredAt: m.lastDeliveredAt })),
     lastMessage: conversation.messages[0] || null
   }));
   return NextResponse.json({ conversations });
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
     const friendChecks = await Promise.all(recipientIds.map(id => areFriends(user.id, id)));
     if (friendChecks.some(isFriend => !isFriend)) return NextResponse.json({ error: "Group chats can be created only with accepted friends." }, { status: 403 });
     const conversation = await prisma.conversation.create({
-      data: { title: parsed.data.title, isGroup: true, members: { create: [{ userId: user.id }, ...recipientIds.map(userId => ({ userId }))] } },
+      data: { title: parsed.data.title, isGroup: true, members: { create: [{ userId: user.id, role: "ADMIN" }, ...recipientIds.map(userId => ({ userId, role: "MEMBER" }))] } },
       select: { id: true }
     });
     return NextResponse.json({ conversationId: conversation.id }, { status: 201 });
