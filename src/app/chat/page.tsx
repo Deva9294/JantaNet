@@ -1,9 +1,9 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
-type Person = { id: string; name: string; avatarUrl: string | null; bio?: string | null };
+type Person = { id: string; name: string; avatarUrl: string | null; bio?: string | null; lastReadAt?: string | null; lastDeliveredAt?: string | null };
 type Message = { id: string; content: string; createdAt: string; sender: Person };
 type Conversation = { id: string; title: string | null; isGroup: boolean; members: Person[]; lastMessage: Message | null };
 
@@ -21,6 +21,8 @@ export default function ChatPage() {
   const [currentUserId, setCurrentUserId] = useState("");
   const [friendIds, setFriendIds] = useState<string[]>([]);
   const [pendingIds, setPendingIds] = useState<string[]>([]);
+  const [typingName, setTypingName] = useState("");
+  const typingTimeout = useRef<ReturnType<typeof window.setTimeout> | null>(null);
   const activeConversation = conversations.find((conversation) => conversation.id === active);
 
   const loadConversations = useCallback(async () => {
@@ -47,12 +49,21 @@ export default function ChatPage() {
   }, [loadConversations]);
 
   useEffect(() => {
+    setTypingName("");
     if (!active) { setMessages([]); return; }
     loadMessages(active).catch((cause) => setError(cause instanceof Error ? cause.message : "Messages load nahi hue"));
     const stream = new EventSource("/api/conversations/" + active + "/stream");
     stream.onmessage = (event) => {
       try {
         const payload = JSON.parse(event.data);
+        if (payload.typing && payload.typing.userId !== currentUserId) {
+          setTypingName(payload.typing.name);
+          if (typingTimeout.current) window.clearTimeout(typingTimeout.current);
+          typingTimeout.current = window.setTimeout(() => setTypingName(""), 2200);
+        }
+        if (payload.receipt) {
+          void loadConversations().catch(() => undefined);
+        }
         if (payload.message) {
           setMessages((current) => current.some((message) => message.id === payload.message.id)
             ? current
@@ -65,7 +76,7 @@ export default function ChatPage() {
       // EventSource automatically reconnects when the connection is interrupted.
     };
     return () => stream.close();
-  }, [active, loadMessages]);
+  }, [active, currentUserId, loadMessages, loadConversations]);
 
   useEffect(() => {
     const timer = window.setTimeout(async () => {
@@ -79,7 +90,15 @@ export default function ChatPage() {
     return () => window.clearTimeout(timer);
   }, [query]);
 
-  async function sendFriendRequest(person: Person) {\n    setError("");\n    const response = await fetch("/api/friend-requests", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ recipientId: person.id }) });\n    const data = await response.json();\n    if (!response.ok) { setError(data.error || "Friend request send nahi hui"); return; }\n    setPendingIds(ids => ids.includes(person.id) ? ids : [...ids, person.id]);\n  }\n\n  async function startChat(person: Person) {
+  async function sendFriendRequest(person: Person) {
+    setError("");
+    const response = await fetch("/api/friend-requests", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ recipientId: person.id }) });
+    const data = await response.json();
+    if (!response.ok) { setError(data.error || "Friend request send nahi hui"); return; }
+    setPendingIds(ids => ids.includes(person.id) ? ids : [...ids, person.id]);
+  }
+
+  async function startChat(person: Person) {
     setError("");
     const response = await fetch("/api/conversations", {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -104,6 +123,14 @@ export default function ChatPage() {
     setActive(data.conversationId);
     setSelectedIds([]); setGroupTitle(""); setQuery(""); setResults([]);
   }
+
+  useEffect(() => {
+    if (!active || !content.trim()) return;
+    const timer = window.setTimeout(() => {
+      void fetch("/api/conversations/" + active + "/typing", { method: "POST" }).catch(() => undefined);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [active, content]);
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -132,7 +159,7 @@ export default function ChatPage() {
     <main className="chat-shell">
       <header className="chat-header">
         <Link href="/dashboard" className="chat-brand">Janta<span>Net</span></Link>
-        <nav><Link href="/feed">Feed</Link><Link href="/community">Groups</Link><Link href="/friends">Friends</Link><Link href="/profile">Profile</Link></nav>
+        <nav><Link href="/feed">Feed</Link><Link href="/community">Groups</Link><Link href="/friends">Friends</Link><Link href="/notifications">Notifications</Link><Link href="/profile">Profile</Link></nav>
       </header>
       <section className="chat-layout">
         <aside className="chat-sidebar">
@@ -171,7 +198,7 @@ export default function ChatPage() {
             <>
               <div className="chat-conversation-head">
                 <span className="chat-avatar">{conversationName(activeConversation).slice(0, 1).toUpperCase()}</span>
-                <div><strong>{conversationName(activeConversation)}</strong><small>{activeConversation.members.length} member{activeConversation.members.length === 1 ? "" : "s"}</small></div>
+                <div><strong>{conversationName(activeConversation)}</strong><small>{activeConversation.members.length} member{activeConversation.members.length === 1 ? "" : "s"}</small>{typingName && <small>{typingName} is typing…</small>}</div>
               </div>
               <div className="chat-messages">
                 {messages.map((message) => (
@@ -179,6 +206,13 @@ export default function ChatPage() {
                     <small>{message.sender.id === currentUserId ? "You" : message.sender.name}</small>
                     <p>{message.content}</p>
                     <time>{new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
+                    {message.sender.id === currentUserId && activeConversation && (() => {
+                      const other = activeConversation.members.find((member) => member.id !== currentUserId);
+                      const deliveredAt = other?.lastDeliveredAt ? new Date(other.lastDeliveredAt).getTime() : 0;
+                      const readAt = other?.lastReadAt ? new Date(other.lastReadAt).getTime() : 0;
+                      const sentAt = new Date(message.createdAt).getTime();
+                      return <small className="chat-receipt">{readAt >= sentAt ? "Seen" : deliveredAt >= sentAt ? "Delivered" : "Sent"}</small>;
+                    })()}
                   </div>
                 ))}
               </div>
