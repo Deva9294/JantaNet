@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { subscribeToConversation } from "@/lib/realtime";
+import { areFriends } from "@/lib/friendship";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,9 +18,13 @@ export async function GET(request: Request, context: { params: Promise<{ convers
 
   const membership = await prisma.conversationMember.findUnique({
     where: { conversationId_userId: { conversationId, userId: user.id } },
-    select: { id: true }
+    include: { conversation: { include: { members: { select: { userId: true } } } } }
   });
   if (!membership) return NextResponse.json({ error: "Conversation not found." }, { status: 404 });
+  if (!membership.conversation.isGroup) {
+    const other = membership.conversation.members.find(member => member.userId !== user.id);
+    if (!other || !(await areFriends(user.id, other.userId))) return NextResponse.json({ error: "Private chat is available only after the friend request is accepted." }, { status: 403 });
+  }
 
   const encoder = new TextEncoder();
   let unsubscribe = () => {};
@@ -27,12 +32,12 @@ export async function GET(request: Request, context: { params: Promise<{ convers
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
       const send = (payload: unknown) => {
-        try { controller.enqueue(encoder.encode(`data: ${JSON.stringify(payload)}\\n\\n`)); } catch { /* client disconnected */ }
+        try { controller.enqueue(encoder.encode(`data: ${JSON.stringify(payload)}\n\n`)); } catch { /* client disconnected */ }
       };
       send({ type: "connected" });
       unsubscribe = subscribeToConversation(conversationId, (event) => send(event));
       heartbeat = setInterval(() => {
-        try { controller.enqueue(encoder.encode(": keep-alive\\n\\n")); } catch { /* client disconnected */ }
+        try { controller.enqueue(encoder.encode(": keep-alive\n\n")); } catch { /* client disconnected */ }
       }, 25000);
       request.signal.addEventListener("abort", () => {
         unsubscribe();

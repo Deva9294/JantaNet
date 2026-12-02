@@ -19,6 +19,8 @@ export default function ChatPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [currentUserId, setCurrentUserId] = useState("");
+  const [friendIds, setFriendIds] = useState<string[]>([]);
+  const [pendingIds, setPendingIds] = useState<string[]>([]);
   const activeConversation = conversations.find((conversation) => conversation.id === active);
 
   const loadConversations = useCallback(async () => {
@@ -38,6 +40,10 @@ export default function ChatPage() {
   useEffect(() => {
     void fetch("/api/auth/me").then((response) => response.json()).then((data) => setCurrentUserId(data.user?.id || ""));
     loadConversations().catch((cause) => setError(cause instanceof Error ? cause.message : "Chats load nahi hue"));
+    void Promise.all([fetch("/api/friends").then(r => r.json()), fetch("/api/friend-requests").then(r => r.json())]).then(([friendsData, requestsData]) => {
+      setFriendIds((friendsData.friends || []).map((person: Person) => person.id));
+      setPendingIds((requestsData.outgoing || []).map((row: { receiverId: string }) => row.receiverId));
+    }).catch(() => undefined);
   }, [loadConversations]);
 
   useEffect(() => {
@@ -73,7 +79,7 @@ export default function ChatPage() {
     return () => window.clearTimeout(timer);
   }, [query]);
 
-  async function startChat(person: Person) {
+  async function sendFriendRequest(person: Person) {\n    setError("");\n    const response = await fetch("/api/friend-requests", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ recipientId: person.id }) });\n    const data = await response.json();\n    if (!response.ok) { setError(data.error || "Friend request send nahi hui"); return; }\n    setPendingIds(ids => ids.includes(person.id) ? ids : [...ids, person.id]);\n  }\n\n  async function startChat(person: Person) {
     setError("");
     const response = await fetch("/api/conversations", {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -126,7 +132,7 @@ export default function ChatPage() {
     <main className="chat-shell">
       <header className="chat-header">
         <Link href="/dashboard" className="chat-brand">Janta<span>Net</span></Link>
-        <nav><Link href="/feed">Feed</Link><Link href="/community">Groups</Link><Link href="/profile">Profile</Link></nav>
+        <nav><Link href="/feed">Feed</Link><Link href="/community">Groups</Link><Link href="/friends">Friends</Link><Link href="/profile">Profile</Link></nav>
       </header>
       <section className="chat-layout">
         <aside className="chat-sidebar">
@@ -139,7 +145,7 @@ export default function ChatPage() {
                   <div className="chat-search-person" key={person.id}>
                     <span className="chat-avatar">{person.name.slice(0, 1).toUpperCase()}</span>
                     <span><strong>{person.name}</strong><small>JantaNet member</small></span>
-                    <button onClick={() => void startChat(person)}>Chat</button>
+                    {friendIds.includes(person.id) ? <button onClick={() => void startChat(person)}>Chat</button> : <button disabled={pendingIds.includes(person.id)} onClick={() => void sendFriendRequest(person)}>{pendingIds.includes(person.id) ? "Requested" : "Add Friend"}</button>}
                     <button className={selectedIds.includes(person.id) ? "picked" : ""} onClick={() => setSelectedIds((ids) => ids.includes(person.id) ? ids.filter((id) => id !== person.id) : [...ids, person.id])}>{selectedIds.includes(person.id) ? "Added" : "Add"}</button>
                   </div>
                 ))}
@@ -187,7 +193,7 @@ export default function ChatPage() {
         </section>
       </section>
       {error && <p className="chat-error" role="alert">{error}</p>}
-      <p className="chat-note">Live message delivery is connected. If the network drops, chat automatically reconnects.</p>
+      <p className="chat-note">Friend requests must be accepted before private chats unlock. <Link href="/friends">Manage requests</Link> · Live message delivery is connected. If the network drops, chat automatically reconnects.</p>
     </main>
   );
 }
