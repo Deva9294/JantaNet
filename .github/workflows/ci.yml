@@ -9,6 +9,7 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       DATABASE_URL: mongodb://ci:ci@127.0.0.1:27017/jantanet?authSource=admin
       NEXT_PUBLIC_APP_URL: https://jantanet.example
@@ -21,7 +22,7 @@ jobs:
         with:
           node-version: 20
       - name: Install dependencies
-        run: npm install
+        run: npm install --no-audit --no-fund
       - name: Generate Prisma Client
         run: npm run db:generate
       - name: Type check
