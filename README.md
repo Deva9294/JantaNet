@@ -2,56 +2,79 @@
 
 **Connect • Chat • Share • Earn**
 
-JantaNet is a modular, privacy-first digital community platform. The repository is delivered in phases; the foundation and identity groundwork are being developed before messaging, creator, commerce, cloud, and payment modules are enabled.
+JantaNet is a modular, privacy-first digital community platform. The project is being delivered in phases; the current build contains the identity foundation, community features and an evolving private/group messaging system. It is not yet a fully featured or security-reviewed public social network.
 
 ## Current implementation
-- Next.js App Router, React and TypeScript foundation.
-- Responsive public landing page and initial design system.
-- Identity groundwork: email/password registration and login, opaque server-side sessions, logout, current-user endpoint, profile update API, and protected profile page.
-- MongoDB Prisma schema for users, sessions, posts, comments, likes, follows, groups, pages, polls and events.
-- First-admin seed script; public registration cannot assign privileged roles.
-- SEO metadata, sitemap, robots and a health endpoint that checks MongoDB connectivity.
 
-**Database:** JantaNet now uses a new, empty MongoDB database named `jantanet`. The previous PostgreSQL records are intentionally not migrated. Set the MongoDB Atlas SRV URI as `DATABASE_URL` in the hosting environment. See [MongoDB setup](docs/MONGODB_SETUP.md).
+- Next.js App Router, React and TypeScript.
+- Responsive public landing page, design system, SEO metadata, sitemap and robots rules.
+- Email/password registration and login, server-side opaque sessions, logout, current-user endpoint, profile update API and protected profile page.
+- MongoDB via Prisma. The production health endpoint checks MongoDB connectivity and reports a degraded status when the database cannot be reached.
+- Feed: authenticated post creation, likes and paginated listing.
+- Community: public groups, pages, polls and events, including membership/following, voting and attendance APIs.
+- Private and group messaging with persisted conversations, membership-checked message history and sending.
+- Direct-message access is gated by an accepted friendship. Users can send and accept/decline friend requests.
+- Chat controls include message edit/delete by the sender, emoji reactions, typing indicators, delivery/read receipts and conversation notifications.
+- Group chat creator/admin roles and admin-only member removal.
+- Online/last-seen indicators while a user is active on the chat page.
 
-**Production note:** MongoDB connectivity alone does not make registration production-ready. Email verification, password recovery, distributed rate limiting, CAPTCHA/bot protection, and independent security review are still required before opening registration to the public.
+## Messaging limitations
+
+- Realtime updates use the application's current in-process transport; this is not yet a horizontally scalable realtime architecture and does not guarantee delivery while clients are disconnected.
+- Presence reflects activity while the chat page is open, not device-wide presence.
+- Attachments, voice/video calls, push notifications and end-to-end encryption are not implemented. Do not describe chats as end-to-end encrypted.
+- Live two-account testing on the deployed Render service is still required before treating the messaging flows as production verified.
+
+## Database and deployment
+
+JantaNet uses MongoDB Atlas with a database named `jantanet`. Configure the complete MongoDB SRV URI as the private `DATABASE_URL` environment variable in Render; the URI must include `/jantanet` before the query string. See [MongoDB setup](docs/MONGODB_SETUP.md) and [Render deployment](docs/RENDER_DEPLOYMENT.md).
+
+The Render Blueprint deploys the `main` branch, runs Prisma Client generation and the production build, then syncs the Prisma schema before starting the app. The `/api/health` endpoint is the deployment health check. A successful GitHub build does not prove that Render has deployed successfully or that its production database credentials are valid.
+
+## Production launch gates
+
+Do not open registration broadly until all of the following have been verified:
+
+- Production Render health endpoint reports MongoDB connected.
+- Email verification and secure password recovery are configured and tested.
+- Distributed registration/login rate limits and bot protection are enabled.
+- Authentication, authorization and social/messaging routes have automated tests.
+- Security headers, dependency/secret scanning and an independent security review are completed.
+- MongoDB backups and a restore drill are configured and verified.
+- Two-account friend request, acceptance, messaging, group admin and mobile UI flows pass on the deployed service.
+
+Password recovery code is present on a separate feature branch/PR until it has passed validation and the required Resend sender configuration is available. Do not assume it is active in production.
 
 ## Planned phases
-1. **Foundation** — app scaffold, design system, landing page, SEO, health checks and architecture.
-2. **Identity** — registration, login, sessions, profiles, roles, verification, recovery and device controls.
-3. **Social core** — feed, posts, reactions, comments, follows, profiles, pages, groups, polls and events.
-4. **Messaging** — conversations, realtime delivery, attachments, presence and notifications; E2E design and threat model before claiming encrypted chats.
-5. **Communities & business** — servers, channels, roles, business pages, CRM/leads, jobs and marketplace foundations.
-6. **Creator economy** — media publishing, creator studio, subscriptions, tips, memberships and analytics.
-7. **Cloud & AI** — storage quotas, sharing, backups, AI assistant/search/recommendations with consent and cost controls.
-8. **Payments & monetization** — compliant payment-provider integration, ledger/reconciliation, subscriptions, merchant flows and risk controls.
-9. **Scale & governance** — observability, security testing, accessibility, localization, performance, disaster recovery and progressive infrastructure scaling.
+
+1. **Foundation and identity** — app scaffold, design system, SEO, health checks, registration, login, sessions and profiles.
+2. **Social core** — feed, posts, reactions, comments, follows, profiles, pages, groups, polls and events.
+3. **Messaging** — private/group conversations, accepted-friend gating, message controls, receipts, typing, presence and notifications; scalable transport, attachments and calls remain future work.
+4. **Communities and business** — richer moderation, channels, business pages, CRM/leads and marketplace foundations.
+5. **Creator economy** — media publishing, creator studio, subscriptions, tips, memberships and analytics.
+6. **Cloud and AI** — storage quotas, sharing, backups and consent-based assistant/search/recommendations with cost controls.
+7. **Payments and monetization** — compliant payment-provider integration, ledger/reconciliation and subscriptions.
+8. **Scale and governance** — observability, security testing, accessibility, localization, performance and disaster recovery.
 
 ## Local development
+
 1. Install Node.js 20.9 or newer.
 2. Run `npm install`.
-3. Copy `.env.example` to `.env.local`; set `DATABASE_URL` to your MongoDB Atlas URI using the `jantanet` database.
-4. Run `npm run db:generate` and `npm run db:deploy` to generate Prisma Client and sync the MongoDB schema.
+3. Copy `.env.example` to `.env.local` and set `DATABASE_URL` to your MongoDB Atlas URI using the `jantanet` database.
+4. Run `npm run db:generate` and `npm run db:deploy`.
 5. Run `npm run dev`.
 
-Useful commands: `npm run db:generate`, `npm run db:migrate` (schema push), `npm run db:deploy`, `npm run db:seed`, `npm run typecheck`, `npm run lint`, `npm run build`.
+Useful commands: `npm run db:generate`, `npm run db:deploy`, `npm run db:seed`, `npm run typecheck`, `npm run lint`, `npm run build`.
 
-### First administrator
-Set `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` (at least 14 characters), and optionally `SEED_ADMIN_NAME` in a private environment, then run `npm run db:seed` once. Never put these values in source control or expose this seed process as a public endpoint.
+## First administrator
 
-## Architecture and security
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/SECURITY.md](docs/SECURITY.md), and [docs/MONGODB_SETUP.md](docs/MONGODB_SETUP.md). Never commit real credentials, OTPs, access tokens, private keys, or production user data.
+Set `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` (at least 14 characters) and optionally `SEED_ADMIN_NAME` in a private environment, then run `npm run db:seed` once. Never commit these values or expose admin seeding as a public endpoint.
 
 ## Security boundaries
-- No real credentials are stored in this repository.
+
 - Public registration always creates a USER role.
 - Sessions store only a hash of a cryptographically random token.
 - Payment custody, end-to-end encrypted chat, large-scale video and billion-user capacity are not claimed as implemented.
+- Never commit credentials, OTPs, access tokens, private keys or production user data.
 
-## Community modules (Phase 3)
-- `/feed`: authenticated post feed with post creation, likes and paginated listing.
-- `/community`: create and browse public groups, pages, polls and upcoming events.
-- API routes under `/api/groups`, `/api/pages`, `/api/polls`, and `/api/events` support membership, following, voting and attendance.
-- Render runs `npm run db:deploy` before app startup to sync the Prisma schema to MongoDB.
-
-Private group join requests, moderation workflows, notifications, media uploads and real-time updates are not implemented yet. Do not expose this build publicly until the database connection, email verification, rate limiting and production security checks pass.
+See [Architecture](docs/ARCHITECTURE.md), [Security](docs/SECURITY.md) and [MongoDB setup](docs/MONGODB_SETUP.md).
