@@ -101,7 +101,15 @@ export default function ChatPage() {
     return () => window.clearTimeout(timer);
   }, [query]);
 
-  async function removeGroupMember(conversationId: string, memberId: string) {\n    if (!window.confirm("Remove this member from the group?")) return;\n    const response = await fetch("/api/conversations/" + conversationId + "/members/" + memberId, { method: "DELETE" });\n    const data = await response.json();\n    if (!response.ok) { setError(data.error || "Member remove nahi hua"); return; }\n    await loadConversations();\n  }\n\n  async function sendFriendRequest(person: Person) {
+  async function removeGroupMember(conversationId: string, memberId: string) {
+    if (!window.confirm("Remove this member from the group?")) return;
+    const response = await fetch("/api/conversations/" + conversationId + "/members/" + memberId, { method: "DELETE" });
+    const data = await response.json();
+    if (!response.ok) { setError(data.error || "Member remove nahi hua"); return; }
+    await loadConversations();
+  }
+
+  async function sendFriendRequest(person: Person) {
     setError("");
     const response = await fetch("/api/friend-requests", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ recipientId: person.id }) });
     const data = await response.json();
