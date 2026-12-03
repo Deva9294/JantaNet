@@ -25,7 +25,7 @@ export default function ChatPage() {
   const [friendIds, setFriendIds] = useState<string[]>([]);
   const [pendingIds, setPendingIds] = useState<string[]>([]);
   const [typingName, setTypingName] = useState("");
-  const typingTimeout = useRef<ReturnType<typeof window.setTimeout> | null>(null);
+  const typingTimeout = useRef<number | null>(null);
   const activeConversation = conversations.find((conversation) => conversation.id === active);
 
   const loadConversations = useCallback(async () => {
